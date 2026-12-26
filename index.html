@@ -596,31 +596,86 @@
       gap: 8px;
     }
 
-    /* SIGNALEMENTS */
-    .signal-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      margin-bottom: 15px;
-    }
-    .signal-btn {
+    /* =========================================
+       ACTUALITÉS (BLOG RÉSEAU)
+       ========================================= */
+    .news-composer {
       background: var(--dropdown-bg);
-      color: var(--text);
       border: 1px solid var(--border-strong);
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      box-shadow: none;
-      transition: all 0.2s ease;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 18px;
     }
-    .signal-btn:hover {
+    .news-article {
+      background: var(--dropdown-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .news-article-img {
+      width: 100%;
+      max-height: 210px;
+      object-fit: cover;
+      display: block;
+      border-bottom: 1px solid var(--border);
+    }
+    .news-article-body {
+      padding: 14px 16px;
+    }
+    .news-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .news-date {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .news-tag {
       background: var(--primary-soft);
-      border-color: var(--primary);
       color: var(--primary);
-      filter: none;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .news-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+    .news-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
+      opacity: 0.92;
+      white-space: pre-line;
+    }
+    .news-delete-btn {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.12);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      box-shadow: none;
+    }
+    .news-delete-btn:hover {
+      background: #ef4444;
+      color: #ffffff;
     }
 
     /* MENUS DÉROULANTS PCC */
@@ -967,25 +1022,36 @@
       </div>
     </div>
 
-    <!-- ONGLET 2 : SIGNALEMENTS -->
-    <div id="tab-signals" class="tab-content hidden">
+    <!-- ONGLET 2 : ACTUALITÉS (BLOG RÉSEAU) -->
+    <div id="tab-news" class="tab-content hidden">
       <div class="card">
-        <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;">⚠️ Signalement d'Incident</h3>
-        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Alerte instantanée transmise au PCC et sur Discord.</p>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em;">📰 Actualités Réseau</h3>
+          <span class="news-tag">Blog PCC</span>
+        </div>
+        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Annonces, nouveautés matériel et notes de service.</p>
 
-        <label style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: block;">Messages rapides</label>
-        <div class="signal-grid">
-          <button class="signal-btn" onclick="envoyerSignalement('Retard important (+ de 5 min)')">⏱️ Retard important (+ de 5 min)</button>
-          <button class="signal-btn" onclick="envoyerSignalement('Panne mécanique / Incident technique')">🔧 Panne mécanique / Incident technique</button>
-          <button class="signal-btn" onclick="envoyerSignalement('Déviation de l\'itinéraire habituel')">🚧 Déviation de l'itinéraire habituel</button>
-          <button class="signal-btn" onclick="envoyerSignalement('Accident ou collision sur le parcours')">🚨 Accident ou collision sur le parcours</button>
-          <button class="signal-btn" onclick="envoyerSignalement('Contrôle / Intervention des forces de l\'ordre')">👮‍♂️ Contrôle / Intervention des forces de l'ordre</button>
-          <button class="signal-btn" onclick="envoyerSignalement('Fin d\'incident / Retour à la normale')">✅ Fin d'incident / Retour à la normale</button>
+        <!-- COMPOSER RÉGULATEUR -->
+        <div id="news-regulator-composer" class="news-composer hidden">
+          <p style="font-size: 11.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">✍️ Publier un article</p>
+          
+          <label for="news-title-input" style="font-size: 12px; font-weight: 600;">Titre de l'article</label>
+          <input type="text" id="news-title-input" placeholder="Ex : Arrivée des nouveaux bus électriques !">
+
+          <label for="news-body-input" style="font-size: 12px; font-weight: 600;">Contenu</label>
+          <textarea id="news-body-input" rows="3" placeholder="Écrivez votre article pour le conducteur..."></textarea>
+
+          <label for="news-photo-input" style="font-size: 12px; font-weight: 600;">Photo illustrant l'article (optionnel)</label>
+          <input type="file" id="news-photo-input" accept="image/*">
+
+          <button id="publish-news-btn" style="margin-top: 4px;">Publier l'article 📢</button>
         </div>
 
-        <label style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 12px; display: block;">Ou message personnalisé</label>
-        <textarea id="custom-signal-txt" rows="2" placeholder="Précisez la situation..."></textarea>
-        <button id="send-custom-signal-btn" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28); margin-top: 4px;">Envoyer l'alerte personnalisée 🚨</button>
+        <!-- FLUX DES ARTICLES -->
+        <div id="news-feed-container">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
       </div>
     </div>
 
@@ -1311,9 +1377,9 @@
     <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
     Chat
   </button>
-  <button class="nav-item" onclick="switchTab('signals')">
-    <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
-    Alertes
+  <button class="nav-item" onclick="switchTab('news')">
+    <svg viewBox="0 0 24 24"><path d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    Actus
   </button>
   <button class="nav-item active" onclick="switchTab('home')">
     <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
@@ -1324,7 +1390,7 @@
     Plan
   </button>
   <button class="nav-item" onclick="switchTab('history')">
-    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
     Stats
   </button>
 </div>
