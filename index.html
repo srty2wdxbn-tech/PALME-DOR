@@ -303,18 +303,20 @@
       background: var(--dropdown-bg);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      width: 36px;
+      width: auto;
       height: 36px;
+      padding: 0 11px;
       border-radius: 11px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
       transition: transform 0.2s ease, border-color 0.2s ease;
       box-shadow: none;
     }
-    .theme-toggle-btn:hover { transform: scale(1.06); border-color: var(--primary); }
+    .theme-toggle-btn:hover { transform: scale(1.04); border-color: var(--primary); }
 
     .logout-btn {
       background: rgba(239, 68, 68, 0.12) !important;
@@ -507,6 +509,13 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 14px;
+      margin-bottom: 14px;
+    }
+    .duty-schedule-box {
+      background: var(--dropdown-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
       margin-bottom: 14px;
     }
     #service-hours {
@@ -933,18 +942,17 @@
 
   <!-- BANNIÈRE HORS-LIGNE -->
   <div id="offline-banner" class="offline-banner hidden">
-    <span>📡</span>
     <span>Connexion perdue — affichage des données enregistrées en local.</span>
   </div>
 
   <div id="notif-banner" class="card hidden" style="border-color: rgba(2, 132, 199, 0.3); text-align: center; padding: 14px; margin-bottom: 14px;">
     <p style="font-size: 13px; font-weight: 500; margin-bottom: 10px;">Active les notifications pour recevoir les alertes en arrière-plan.</p>
-    <button id="enable-notif-btn" style="padding: 9px; font-size: 13px;">Activer les notifications 🔔</button>
+    <button id="enable-notif-btn" style="padding: 9px; font-size: 13px;">Activer les notifications</button>
   </div>
 
   <!-- ECRAN DE CONNEXION -->
   <div id="login-screen" class="card login-card">
-    <button class="theme-toggle-btn" onclick="toggleDarkMode()" style="position: absolute; top: 14px; right: 14px; z-index: 5; background: rgba(15,23,42,0.55); color: #fff; border-color: rgba(255,255,255,0.22); backdrop-filter: blur(8px);" title="Changer de thème">🌓</button>
+    <button class="theme-toggle-btn" onclick="toggleDarkMode()" style="position: absolute; top: 14px; right: 14px; z-index: 5; background: rgba(15,23,42,0.55); color: #fff; border-color: rgba(255,255,255,0.22); backdrop-filter: blur(8px);" title="Changer de thème">Thème</button>
 
     <div id="fake-loader-screen" class="hidden">
       <div class="spinner"></div>
@@ -954,7 +962,7 @@
     <div class="login-hero">
       <img id="login-bus-img" src="https://via.placeholder.com/400x170?text=Bus+Palme+d%27Or" alt="Réseau Palme d'Or">
       <div class="login-hero-overlay">
-        <span class="login-hero-pill">● Exploitation v3.0</span>
+        <span class="login-hero-pill">Exploitation v3.0</span>
         <h2 style="font-size: 26px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1;">PDORegul</h2>
         <p style="font-size: 12.5px; opacity: 0.85; margin-top: 2px;">Poste de Régulation • Réseau Palme d'Or</p>
       </div>
@@ -962,20 +970,20 @@
     
     <div class="login-body">
       <div style="background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 11px 13px; margin-bottom: 16px;">
-        <p style="font-size: 11.5px; font-weight: 800; color: #d97706; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.03em;">🚧 Alerte Info-Trafic PCC</p>
-        <p style="font-size: 12.5px; opacity: 0.9;">La V3.0 est active : Dynamic Island, Toasts, Stats &amp; Mode Hors-Ligne.</p>
+        <p style="font-size: 11.5px; font-weight: 800; color: #d97706; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.03em;">Alerte Info-Trafic PCC</p>
+        <p style="font-size: 12.5px; opacity: 0.9;">La V3.0 est active : Dynamic Island, Toasts, Stats et Mode Hors-Ligne.</p>
       </div>
 
       <label for="matricule-input" style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;">Numéro de matricule</label>
       <input type="tel" inputmode="numeric" pattern="[0-9]*" id="matricule-input" placeholder="">
-      <button id="login-btn" style="padding: 13px; font-size: 15px;">Accéder à l'espace →</button>
+      <button id="login-btn" style="padding: 13px; font-size: 15px;">Accéder à l'espace</button>
       <p id="error-txt" style="color: #ef4444; font-size: 12px; font-weight: 600; margin-top: 10px; text-align: center; display: none;">Matricule incorrect.</p>
 
       <div class="login-info-card">
         <span class="login-info-badge">Info Réseau • Palme d'Or</span>
         <div id="login-badges-container" style="margin-bottom: 6px;"></div>
         <p id="login-info-text" style="font-size: 13px; line-height: 1.45; color: var(--text-muted);">
-          Module V3.0 : Suivi en direct, statistiques et mode hors-ligne. 🚍⚡
+          Module V3.0 : Suivi en direct, statistiques et mode hors-ligne.
         </p>
       </div>
     </div>
@@ -993,7 +1001,7 @@
         </div>
       </div>
       <div style="display: flex; align-items: center; gap: 8px;">
-        <button class="theme-toggle-btn" onclick="toggleDarkMode()" title="Changer de thème">🌓</button>
+        <button class="theme-toggle-btn" onclick="toggleDarkMode()" title="Changer de thème">Thème</button>
         <button id="logout-btn" class="logout-btn">Quitter</button>
       </div>
     </div>
@@ -1006,8 +1014,8 @@
     <div id="tab-chat" class="tab-content hidden">
       <div class="card" style="display: flex; flex-direction: column; height: 460px; padding: 16px;">
         <div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-          <h3 style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em;">💬 Messagerie Directe</h3>
-          <span style="font-size: 11px; font-weight: 700; color: #22c55e;">● En ligne</span>
+          <h3 style="font-size: 16px; font-weight: 800; letter-spacing: -0.02em;">Messagerie Directe</h3>
+          <span style="font-size: 11px; font-weight: 700; color: #22c55e;">En ligne</span>
         </div>
         
         <div id="chat-messages-container" style="flex: 1; overflow-y: auto; background: var(--dropdown-bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
@@ -1026,17 +1034,17 @@
     <div id="tab-news" class="tab-content hidden">
       <div class="card">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-          <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em;">📰 Actualités Réseau</h3>
+          <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em;">Actualités Réseau</h3>
           <span class="news-tag">Blog PCC</span>
         </div>
         <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Annonces, nouveautés matériel et notes de service.</p>
 
         <!-- COMPOSER RÉGULATEUR -->
         <div id="news-regulator-composer" class="news-composer hidden">
-          <p style="font-size: 11.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">✍️ Publier un article</p>
+          <p style="font-size: 11.5px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">Publier un article</p>
           
           <label for="news-title-input" style="font-size: 12px; font-weight: 600;">Titre de l'article</label>
-          <input type="text" id="news-title-input" placeholder="Ex : Arrivée des nouveaux bus électriques !">
+          <input type="text" id="news-title-input" placeholder="Ex : Arrivée des nouveaux bus électriques">
 
           <label for="news-body-input" style="font-size: 12px; font-weight: 600;">Contenu</label>
           <textarea id="news-body-input" rows="3" placeholder="Écrivez votre article pour le conducteur..."></textarea>
@@ -1044,7 +1052,7 @@
           <label for="news-photo-input" style="font-size: 12px; font-weight: 600;">Photo illustrant l'article (optionnel)</label>
           <input type="file" id="news-photo-input" accept="image/*">
 
-          <button id="publish-news-btn" style="margin-top: 4px;">Publier l'article 📢</button>
+          <button id="publish-news-btn" style="margin-top: 4px;">Publier l'article</button>
         </div>
 
         <!-- FLUX DES ARTICLES -->
@@ -1059,12 +1067,12 @@
     <div id="tab-home" class="tab-content">
       
       <div id="active-service-screen" class="card active-service-box hidden">
-        <p style="font-size: 11px; font-weight: 800; color: #16a34a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;">● Actuellement en service</p>
+        <p style="font-size: 11px; font-weight: 800; color: #16a34a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;">Actuellement en service</p>
         <div id="active-line-badge" class="badge" style="font-size: 20px; padding: 8px 18px; margin-bottom: 10px;">L2</div>
         <p id="active-line-name" style="font-size: 17px; font-weight: 800; margin-bottom: 4px;"></p>
         <p id="active-bus-info" style="font-size: 13.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 12px;"></p>
         <p id="active-since-txt" style="font-size: 12px; padding: 8px 10px; border-radius: 10px; margin-bottom: 15px; font-weight: 700;"></p>
-        <button id="end-service-btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);">Terminer mon service 🛑</button>
+        <button id="end-service-btn" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.28);">Terminer mon service</button>
       </div>
 
       <!-- VUE CONDUCTEUR -->
@@ -1080,12 +1088,11 @@
         <!-- NOTIFICATION URGENTE CONDUCTEUR -->
         <div id="driver-notification-box" class="hidden" style="background: rgba(239, 68, 68, 0.1); border: 1.5px solid #ef4444; border-radius: 14px; margin-bottom: 15px; padding: 14px;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span style="font-size: 16px;">🔔</span>
             <strong style="color: #ef4444; font-size: 13px;">Message de la Régulation (PCC)</strong>
           </div>
           <p id="driver-notification-text" style="font-size: 13px; margin-bottom: 12px; line-height: 1.45;"></p>
           <button id="mark-notification-read-btn" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); box-shadow: none; padding: 9px; font-size: 12.5px;">
-            ✅ Marquer comme lu
+            Marquer comme lu
           </button>
         </div>
         
@@ -1097,44 +1104,44 @@
           </div>
         </div>
 
-        <div style="font-size: 13px; margin-bottom: 16px;">
+        <div class="duty-schedule-box" style="font-size: 13px;">
           <p style="display: flex; justify-content: space-between; align-items: center;">
             <strong style="color: var(--text-muted);">Horaires</strong>
             <span id="service-hours"></span>
           </p>
           <p style="margin-top: 10px; font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Consignes PCC</p>
-          <p id="pcc-notes" style="background: var(--dropdown-bg); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; margin-top: 5px; font-size: 13px; line-height: 1.45;"></p>
+          <p id="pcc-notes" style="background: var(--card-solid); border: 1px solid var(--border); padding: 10px 12px; border-radius: 10px; margin-top: 5px; font-size: 13px; line-height: 1.45;"></p>
         </div>
 
         <!-- GESTION DU PLANNING -->
         <div style="border-top: 1px dashed var(--border-strong); padding-top: 16px; margin-bottom: 16px;">
-          <p style="font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">📅 Gestion du planning</p>
+          <p style="font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">Gestion du planning</p>
           
           <div id="planning-form-container">
-            <button id="planning-request-btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);">Effectuer une demande de planning 🗓</button>
+            <button id="planning-request-btn" style="background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);">Effectuer une demande de planning</button>
           </div>
 
           <div id="planning-status-display" class="hidden">
             <div id="planning-box-pending" class="service-status-box status-pending hidden" style="border-color: #7c3aed; background: rgba(124, 58, 237, 0.1);">
-              ⏳ Demande de planning transmise... En attente du régulateur.<br>
+              Demande de planning transmise... En attente du régulateur.<br>
               <button id="manual-planning-fallback-btn" style="margin-top: 10px; background: transparent; color: #8b5cf6; border: 1px solid #7c3aed; padding: 7px; font-size: 12px; box-shadow: none;">
-                ⏱️ Pas de réponse ? Mode secours planning
+                Pas de réponse ? Mode secours planning
               </button>
             </div>
 
             <div id="planning-box-fallback" class="service-status-box status-fallback hidden">
-              ⚠️ <strong>Mode secours planning activé.</strong><br>
-              Le régulateur n'est pas disponible pour le planning. Vous pouvez procéder à vos modifications !<br>
+              <strong>Mode secours planning activé.</strong><br>
+              Le régulateur n'est pas disponible pour le planning. Vous pouvez procéder à vos modifications.<br>
               <button class="reset-planning-btn" style="margin-top: 10px; padding: 7px; font-size: 12px; background: #7c3aed; box-shadow: none;">Fermer et recommencer</button>
             </div>
 
             <div id="planning-box-accepted" class="service-status-box status-accepted hidden">
-              ✅ Demande de planning ACCEPTÉE par le PCC<br>
+              Demande de planning ACCEPTÉE par le PCC<br>
               <button class="reset-planning-btn" style="margin-top: 10px; padding: 7px; font-size: 12px; background: #16a34a; box-shadow: none;">Fermer et refaire une demande</button>
             </div>
 
             <div id="planning-box-refused" class="service-status-box status-refused hidden">
-              ❌ Demande de planning REFUSÉE par le PCC<br>
+              Demande de planning REFUSÉE par le PCC<br>
               <button class="reset-planning-btn" style="margin-top: 10px; padding: 7px; font-size: 12px; background: #dc2626; box-shadow: none;">Fermer et refaire une demande</button>
             </div>
           </div>
@@ -1142,7 +1149,7 @@
 
         <!-- DEMANDE DE SERVICE -->
         <div style="border-top: 1px dashed var(--border-strong); padding-top: 16px; margin-bottom: 10px;">
-          <p style="font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">🚌 Demande de service</p>
+          <p style="font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px;">Demande de service</p>
           
           <div id="driver-form-container">
             <label style="font-size: 12px; font-weight: 600;">Numéro de véhicule</label>
@@ -1159,22 +1166,22 @@
 
           <div id="driver-status-display" class="hidden">
             <div id="status-box-pending" class="service-status-box status-pending hidden">
-              ⏳ Demande transmise au régulateur... En attente de validation.<br>
+              Demande transmise au régulateur... En attente de validation.<br>
               <button id="manual-fallback-btn" style="margin-top: 10px; background: transparent; color: inherit; border: 1px solid #f59e0b; padding: 7px; font-size: 12px; box-shadow: none;">
-                ⏱️ Pas de réponse ? Choisir ma ligne
+                Pas de réponse ? Choisir ma ligne
               </button>
             </div>
 
             <div id="status-box-fallback" class="service-status-box status-fallback hidden">
-              ⚠️ <strong>Mode secours activé.</strong><br>
-              Le régulateur n'est pas disponible. Veuillez effectuer la ligne de votre choix ! :)<br>
+              <strong>Mode secours activé.</strong><br>
+              Le régulateur n'est pas disponible. Veuillez effectuer la ligne de votre choix.<br>
               <button class="reset-request-btn" style="margin-top: 10px; padding: 7px; font-size: 12px; background: #475569; box-shadow: none;">Fermer et recommencer</button>
             </div>
 
             <div id="status-box-accepted" class="service-status-box status-accepted hidden">
-              ✅ Prise de service ACCEPTÉE<br>
+              Prise de service ACCEPTÉE<br>
               <button id="open-active-service-btn" style="margin-top: 10px; padding: 10px; font-size: 13px; background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);">
-                🚀 Ouvrir mon service
+                Ouvrir mon service
               </button>
               <button class="reset-request-btn" style="margin-top: 8px; padding: 7px; font-size: 11px; background: #475569; box-shadow: none;">
                 Annuler / Refaire une demande
@@ -1182,7 +1189,7 @@
             </div>
 
             <div id="status-box-refused" class="service-status-box status-refused hidden">
-              ❌ Prise de service REFUSÉE<br>
+              Prise de service REFUSÉE<br>
               <button class="reset-request-btn" style="margin-top: 10px; padding: 7px; font-size: 12px; background: #dc2626; box-shadow: none;">Fermer et refaire une demande</button>
             </div>
           </div>
@@ -1190,7 +1197,7 @@
 
         <div style="margin-top: 14px; text-align: center;">
           <p style="font-size: 12px; color: #d97706; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); padding: 10px 12px; border-radius: 10px; font-weight: 600; line-height: 1.4;">
-            ⚠️ Effectuez votre demande de planning au moins 30 min avant votre prise de service.
+            Effectuez votre demande de planning au moins 30 min avant votre prise de service.
           </p>
         </div>
       </div>
@@ -1207,15 +1214,15 @@
 
         <!-- NOTIFICATION CIBLÉE -->
         <div style="background: var(--dropdown-bg); border: 1px solid var(--border-strong); border-radius: 14px; margin-bottom: 14px; padding: 14px;">
-          <p style="font-size: 12.5px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">🔔 Notification urgente à Romain</p>
+          <p style="font-size: 12.5px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">Notification urgente à Romain</p>
           <textarea id="regulator-notif-input" rows="2" placeholder="Saisissez le message urgent..." style="margin-bottom: 8px;"></textarea>
           <button id="regulator-send-notif-btn" style="padding: 10px; font-size: 13px;">
-            🚀 Transmettre à Romain (+ Discord)
+            Transmettre à Romain (+ Discord)
           </button>
         </div>
 
         <div id="regulator-planning-alert" class="hidden" style="background: rgba(124, 58, 237, 0.1); border: 1.5px solid #7c3aed; border-radius: 14px; margin-bottom: 14px; padding: 14px;">
-          <p style="font-size: 12.5px; font-weight: 800; color: #8b5cf6; margin-bottom: 6px;">🗓️ DEMANDE DE PLANNING EN ATTENTE</p>
+          <p style="font-size: 12.5px; font-weight: 800; color: #8b5cf6; margin-bottom: 6px;">DEMANDE DE PLANNING EN ATTENTE</p>
           <p style="font-size: 13px; margin-bottom: 10px;">Romain (1942) demande une modification de planning.</p>
           <div style="display: flex; gap: 10px;">
             <button id="accept-planning-btn" style="background: #16a34a; padding: 9px; box-shadow: none;">Accepter</button>
@@ -1224,7 +1231,7 @@
         </div>
 
         <div id="regulator-request-box" class="hidden" style="background: rgba(245, 158, 11, 0.12); border: 1.5px solid #f59e0b; border-radius: 14px; margin-bottom: 14px; padding: 14px;">
-          <p style="font-size: 12.5px; font-weight: 800; color: #d97706; margin-bottom: 6px;">🚨 DEMANDE DE SERVICE EN ATTENTE</p>
+          <p style="font-size: 12.5px; font-weight: 800; color: #d97706; margin-bottom: 6px;">DEMANDE DE SERVICE EN ATTENTE</p>
           <p style="font-size: 13px;" id="req-details"></p>
           <div style="display: flex; gap: 10px; margin-top: 10px;">
             <button id="accept-req-btn" style="background: #16a34a; padding: 9px; box-shadow: none;">Accepter</button>
@@ -1234,19 +1241,19 @@
 
         <!-- MENU 1 : MA PRISE DE SERVICE -->
         <details class="pcc-dropdown" open>
-          <summary>🟢 1. Ma Prise de Service (PCC)</summary>
+          <summary>1. Ma Prise de Service (PCC)</summary>
           <div class="pcc-dropdown-content">
             <label style="font-size: 11px; font-weight: 700;">Ligne</label>
             <input type="text" id="regulator-self-ligne" placeholder="Ex: Ligne 1">
             <label style="font-size: 11px; font-weight: 700;">Véhicule</label>
             <input type="number" id="regulator-self-bus" placeholder="Ex: 1942">
-            <button id="regulator-start-service-btn" style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); box-shadow: none; padding: 10px; margin-top: 4px;">Démarrer mon service 🟢</button>
+            <button id="regulator-start-service-btn" style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); box-shadow: none; padding: 10px; margin-top: 4px;">Démarrer mon service</button>
           </div>
         </details>
 
         <!-- MENU 2 : SERVICES & AFFECTATIONS -->
         <details class="pcc-dropdown">
-          <summary>🚍 2. Services &amp; Affectations de Romain</summary>
+          <summary>2. Services et Affectations de Romain</summary>
           <div class="pcc-dropdown-content">
             <label style="font-size: 12px; font-weight: 600;">Ligne affectée à Romain</label>
             <select id="select-ligne"></select>
@@ -1281,7 +1288,7 @@
 
         <!-- MENU 3 : GESTION DES MÉDIAS -->
         <details class="pcc-dropdown">
-          <summary>🖼️ 3. Gestion des Médias &amp; Visuels</summary>
+          <summary>3. Gestion des Médias et Visuels</summary>
           <div class="pcc-dropdown-content">
             <label style="font-size: 12px; font-weight: 700; color: #8b5cf6;">Logo / Image de chargement (Ouverture app)</label>
             <input type="file" id="input-splash-logo" accept="image/*">
@@ -1300,7 +1307,7 @@
           </div>
         </details>
 
-        <button id="save-btn" style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); margin-top: 8px; font-size: 15px; padding: 14px;">Mettre à jour et Transmettre 🚀</button>
+        <button id="save-btn" style="background: linear-gradient(135deg, #22c55e 0%, #15803d 100%); box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3); margin-top: 8px; font-size: 15px; padding: 14px;">Mettre à jour et Transmettre</button>
       </div>
 
     </div>
@@ -1308,7 +1315,7 @@
     <!-- ONGLET 4 : PLAN DU RÉSEAU -->
     <div id="tab-plan" class="tab-content hidden">
       <div class="card" style="text-align: center;">
-        <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;">🗺️ Plan du Réseau</h3>
+        <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;">Plan du Réseau</h3>
         <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">Touchez le plan pour l'ouvrir en plein écran.</p>
         
         <div id="plan-container">
@@ -1325,7 +1332,7 @@
     <!-- ONGLET 5 : HISTORIQUE & STATISTIQUES -->
     <div id="tab-history" class="tab-content hidden">
       <div class="card">
-        <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;">📊 Tableau de Bord &amp; Historique</h3>
+        <h3 style="font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px;">Tableau de Bord et Historique</h3>
         <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 16px;">Vos statistiques et vos 10 derniers services.</p>
 
         <div id="history-stats-container" class="stats-grid">
@@ -1357,17 +1364,16 @@
 <!-- MODALE INFO TRAFIC À LA CONNEXION -->
 <div id="traffic-modal" class="modal-plan hidden" style="background: rgba(6, 9, 19, 0.72); z-index: 9999;">
   <div class="card" style="max-width: 390px; width: 90%; background: var(--card-solid) !important; border: 1px solid var(--border-strong); text-align: center; position: relative; padding: 28px 22px 22px 22px; box-shadow: var(--shadow-lg); margin-bottom: 0;">
-    <button id="close-traffic-modal" style="position: absolute; top: 12px; right: 12px; background: var(--dropdown-bg); color: var(--text); border: 1px solid var(--border); font-size: 14px; font-weight: 700; width: 32px; height: 32px; padding: 0; border-radius: 50%; box-shadow: none;">✕</button>
-    <div style="font-size: 34px; margin-bottom: 10px;">📢</div>
+    <button id="close-traffic-modal" style="position: absolute; top: 12px; right: 12px; background: var(--dropdown-bg); color: var(--text); border: 1px solid var(--border); font-size: 14px; font-weight: 700; width: 32px; height: 32px; padding: 0; border-radius: 50%; box-shadow: none;">X</button>
     <h3 style="font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 8px;">Info Trafic - Palme d'Or</h3>
     <p id="modal-traffic-text" style="font-size: 13.5px; line-height: 1.5; margin-bottom: 20px; color: var(--text-muted);">Chargement des consignes...</p>
-    <button id="ok-traffic-modal">Compris, bonne route ! 🚍</button>
+    <button id="ok-traffic-modal">Compris, bonne route</button>
   </div>
 </div>
 
 <!-- MODALE PLEIN ÉCRAN POUR LE PLAN -->
 <div id="fullscreenModal" class="modal-plan hidden">
-  <button id="closeModal">Fermer ✕</button>
+  <button id="closeModal">Fermer</button>
   <embed id="fullscreen-pdf-view" src="" type="application/pdf" class="fullscreen-pdf" />
 </div>
 
