@@ -22,6 +22,57 @@ async function envoyerAlerteDiscord(titre, message) {
 }
 
 // ==========================================
+// OUTILS V3 : TOASTS, VIBRATIONS & HORS-LIGNE
+// ==========================================
+function vibrateFeedback(pattern = 25) {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+}
+
+function showToast(message, type = 'info', duration = 3000) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const icons = {
+    success: '✅',
+    warning: '⚠️',
+    error: '❌',
+    info: 'ℹ️'
+  };
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('hide');
+    toast.addEventListener('animationend', () => toast.remove(), { once: true });
+  }, duration);
+}
+
+function updateOnlineStatus() {
+  const banner = document.getElementById('offline-banner');
+  if (!banner) return;
+  if (navigator.onLine) {
+    banner.classList.add('hidden');
+  } else {
+    banner.classList.remove('hidden');
+  }
+}
+
+window.addEventListener('online', () => {
+  updateOnlineStatus();
+  showToast("Connexion rétablie", "success");
+});
+
+window.addEventListener('offline', () => {
+  updateOnlineStatus();
+  showToast("Mode hors-ligne activé", "warning");
+});
+
+// ==========================================
 // CONFIGURATION FIREBASE & APPLICATION
 // ==========================================
 const firebaseConfig = {
@@ -56,8 +107,9 @@ const firebaseConfig = {
       if (permission === "granted") {
         notifBanner?.classList.add('hidden');
         new Notification("PDORegul", { body: "Notifications activées !" });
+        showToast("Notifications activées !", "success");
       } else {
-        alert("Notifications refusées.");
+        showToast("Notifications refusées.", "warning");
       }
     } catch (e) {
       console.error(e);
@@ -190,6 +242,13 @@ const firebaseConfig = {
     messages: []
   };
 
+  const cachedStateRaw = localStorage.getItem('pdo_cached_state');
+  if (cachedStateRaw) {
+    try {
+      state = { ...state, ...JSON.parse(cachedStateRaw) };
+    } catch (e) {}
+  }
+
   let currentUser = null;
   let localServiceVersion = 1;
   let isManualFallbackActive = false;
@@ -211,13 +270,22 @@ const firebaseConfig = {
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', newTheme);
     localStorage.setItem('pdo_theme', newTheme);
+    vibrateFeedback(15);
   };
 
   initDarkMode();
 
   function switchTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-    document.getElementById('tab-' + tabId)?.classList.remove('hidden');
+    const targetTab = document.getElementById('tab-' + tabId);
+    if (targetTab) {
+      targetTab.classList.remove('hidden');
+      targetTab.querySelectorAll('.card').forEach(c => {
+        c.style.animation = 'none';
+        c.offsetHeight;
+        c.style.animation = '';
+      });
+    }
 
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     
@@ -233,6 +301,16 @@ const firebaseConfig = {
       renderChat();
     }
   }
+
+  window.focusActiveService = function() {
+    switchTab('home');
+    const homeNav = document.querySelectorAll('.nav-item')[2];
+    if (homeNav) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      homeNav.classList.add('active');
+    }
+    document.getElementById('active-service-screen')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const selectLigne = document.getElementById('select-ligne');
   if (selectLigne) {
@@ -274,17 +352,25 @@ const firebaseConfig = {
       const oldNotif = state.driverNotification;
 
       state = data;
+      try {
+        localStorage.setItem('pdo_cached_state', JSON.stringify(state));
+      } catch (e) {}
+
       render();
       renderChat();
 
       if (currentUser && currentUser.role === 'REGULATEUR') {
         if (state.serviceRequest && state.serviceRequest.status === 'pending') {
           if (!oldRequest || oldRequest.timestamp !== state.serviceRequest.timestamp) {
+            vibrateFeedback([40, 60, 40]);
+            showToast("Conducteur 1942 demande un service !", "warning", 4500);
             new Notification("🚨 Alerte PCC", { body: "Conducteur 1942 vous demande un service !" });
           }
         }
         if (state.planningRequest && state.planningRequest.status === 'pending') {
           if (!oldPlanning || oldPlanning.timestamp !== state.planningRequest.timestamp) {
+            vibrateFeedback([40, 60, 40]);
+            showToast("Romain demande une modification de planning !", "info", 4500);
             new Notification("🗓️ Demande de Planning", { body: "Romain demande une modification de planning !" });
           }
         }
@@ -292,27 +378,38 @@ const firebaseConfig = {
 
       if (currentUser && currentUser.role === 'CONDUCTEUR') {
         if (state.driverNotification && (!oldNotif || oldNotif.timestamp !== state.driverNotification.timestamp)) {
+          vibrateFeedback([60, 40, 60]);
+          showToast(`Message PCC : ${state.driverNotification.text}`, "error", 5000);
           new Notification("🔔 Notification PCC", { body: state.driverNotification.text });
         }
 
         if (oldRequest && oldRequest.status === 'pending' && state.serviceRequest) {
           if (state.serviceRequest.status === 'accepted') {
+            vibrateFeedback(40);
+            showToast(`Véhicule ${state.serviceRequest.busNum} validé !`, "success");
             new Notification("✅ Prise de service acceptée", { body: `Votre véhicule ${state.serviceRequest.busNum} est validé !` });
           } else if (state.serviceRequest.status === 'refused') {
+            vibrateFeedback([50, 50]);
+            showToast("Demande de service refusée par le PCC.", "error");
             new Notification("❌ Prise de service refusée", { body: `Votre demande a été refusée par le régulateur.` });
           }
         }
 
         if (oldPlanning && oldPlanning.status === 'pending' && state.planningRequest) {
           if (state.planningRequest.status === 'accepted') {
+            vibrateFeedback(40);
+            showToast("Demande de planning validée !", "success");
             new Notification("✅ Planning accepté", { body: "Votre demande de planning a été validée !" });
           } else if (state.planningRequest.status === 'refused') {
+            vibrateFeedback([50, 50]);
+            showToast("Demande de planning refusée.", "error");
             new Notification("❌ Planning refusé", { body: "Votre demande de planning a été refusée." });
           }
         }
 
         if (state.serviceVersion > localServiceVersion) {
           localServiceVersion = state.serviceVersion;
+          showToast("Nouvelle fiche de service disponible !", "info");
           new Notification("📄 Mise à jour de service", { body: "Votre prochaine fiche de service est disponible !" });
         }
       }
@@ -369,12 +466,14 @@ const firebaseConfig = {
     }
 
     container.innerHTML = '';
-    messages.forEach(msg => {
+    messages.forEach((msg, idx) => {
       const userCode = Object.keys(USERS).find(k => USERS[k].name === currentUser?.name);
       const isMe = currentUser && msg.senderCode === userCode;
       
       const div = document.createElement('div');
-      div.style.cssText = `
+      div.className = 'stagger-item';
+      div.style.animationDelay = `${Math.min(idx * 25, 250)}ms`;
+      div.style.cssText += `
         max-width: 80%;
         padding: 8px 12px;
         border-radius: 10px;
@@ -407,6 +506,7 @@ const firebaseConfig = {
     const text = input?.value.trim();
     if (!text || !currentUser) return;
 
+    vibrateFeedback(20);
     const userCode = Object.keys(USERS).find(k => USERS[k].name === currentUser.name);
     const timeFormatted = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -435,13 +535,28 @@ const firebaseConfig = {
       );
     }).catch(err => {
       console.error("Erreur d'envoi de message :", err);
+      showToast("Erreur lors de l'envoi du message.", "error");
     });
   }
 
   // ==========================================
-  // GESTION DU SERVICE ACTIF & HISTORIQUE (V2)
+  // GESTION DU SERVICE ACTIF, DYNAMIC ISLAND & HISTORIQUE
   // ==========================================
+  function formatDurationHMS(diffSec) {
+    const hours = Math.floor(diffSec / 3600);
+    const minutes = Math.floor((diffSec % 3600) / 60);
+    const seconds = diffSec % 60;
+    return `${hours > 0 ? hours + 'h ' : ''}${minutes}m ${seconds}s`;
+  }
+
+  function formatDurationHM(totalMinutes) {
+    const h = Math.floor(totalMinutes / 60);
+    const m = Math.round(totalMinutes % 60);
+    return `${h}h ${String(m).padStart(2, '0')}m`;
+  }
+
   function startActiveService(details) {
+    vibrateFeedback([30, 30, 30]);
     const startTime = Date.now();
     activeService = {
       ligne: details.ligne,
@@ -456,20 +571,24 @@ const firebaseConfig = {
     
     runActiveServiceTimer();
     render();
+    showToast(`Service démarré sur la ligne ${activeService.ligne}`, "success");
   }
 
   function runActiveServiceTimer() {
     if (activeServiceTimer) clearInterval(activeServiceTimer);
     const sinceTxt = document.getElementById('active-since-txt');
-    if (!sinceTxt) return;
+    const islandTimer = document.getElementById('island-timer-txt');
 
     function updateTimer() {
       if (!activeService) return;
-      const diffSec = Math.floor((Date.now() - activeService.startTime) / 1000);
-      const hours = Math.floor(diffSec / 3600);
-      const minutes = Math.floor((diffSec % 3600) / 60);
-      const seconds = diffSec % 60;
-      sinceTxt.textContent = `En service depuis ${hours > 0 ? hours + 'h ' : ''}${minutes}m ${seconds}s (${activeService.startTimeFormatted})`;
+      const diffSec = Math.max(0, Math.floor((Date.now() - activeService.startTime) / 1000));
+      const formatted = formatDurationHMS(diffSec);
+      if (sinceTxt) {
+        sinceTxt.textContent = `En service depuis ${formatted} (${activeService.startTimeFormatted})`;
+      }
+      if (islandTimer) {
+        islandTimer.textContent = formatted;
+      }
     }
     updateTimer();
     activeServiceTimer = setInterval(updateTimer, 1000);
@@ -477,16 +596,21 @@ const firebaseConfig = {
 
   function endActiveService() {
     if (!activeService) return;
+    vibrateFeedback([40, 40]);
     if (activeServiceTimer) clearInterval(activeServiceTimer);
 
-    const endTimeFormatted = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const now = Date.now();
+    const endTimeFormatted = new Date(now).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const durationMinutes = Math.max(1, Math.round((now - activeService.startTime) / 60000));
+
     const completedService = {
       day: activeService.startDateFormatted,
       ligne: activeService.ligne,
       bus: activeService.bus,
       start: activeService.startTimeFormatted,
       end: endTimeFormatted,
-      timestamp: Date.now()
+      durationMinutes: durationMinutes,
+      timestamp: now
     };
 
     const userCode = localStorage.getItem('palme_dor_user');
@@ -503,7 +627,67 @@ const firebaseConfig = {
     activeService = null;
     sessionStorage.removeItem('pdo_active_service_' + userCode);
     render();
-    alert('Service terminé et enregistré dans votre onglet "Mes derniers services" !');
+    renderHistory();
+    showToast('Service terminé et ajouté à vos statistiques !', "success");
+  }
+
+  function parseMinutesBetween(startStr, endStr) {
+    const parseHM = (str) => {
+      if (!str || !str.includes(':')) return null;
+      const [h, m] = str.split(':').map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    };
+    const s = parseHM(startStr);
+    const e = parseHM(endStr);
+    if (s === null || e === null) return 0;
+    let diff = e - s;
+    if (diff < 0) diff += 24 * 60;
+    return diff;
+  }
+
+  function updateHistoryStats(history) {
+    const weekTimeEl = document.getElementById('stat-week-time');
+    const weekCountEl = document.getElementById('stat-week-count');
+    const monthTimeEl = document.getElementById('stat-month-time');
+    const topLineEl = document.getElementById('stat-top-line');
+    if (!weekTimeEl || !weekCountEl || !monthTimeEl || !topLineEl) return;
+
+    const now = Date.now();
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+    let weekMinutes = 0;
+    let weekCount = 0;
+    let monthMinutes = 0;
+    const lineCounts = {};
+
+    history.forEach(item => {
+      const ts = item.timestamp || now;
+      const mins = typeof item.durationMinutes === 'number'
+        ? item.durationMinutes
+        : parseMinutesBetween(item.start, item.end);
+
+      if (now - ts <= sevenDaysMs) {
+        weekMinutes += mins;
+        weekCount += 1;
+      }
+      if (now - ts <= thirtyDaysMs) {
+        monthMinutes += mins;
+      }
+      if (item.ligne) {
+        lineCounts[item.ligne] = (lineCounts[item.ligne] || 0) + 1;
+      }
+    });
+
+    weekTimeEl.textContent = formatDurationHM(weekMinutes);
+    weekCountEl.textContent = `${weekCount} service${weekCount > 1 ? 's' : ''}`;
+    monthTimeEl.textContent = formatDurationHM(monthMinutes);
+
+    const topEntry = Object.entries(lineCounts).sort((a, b) => b[1] - a[1])[0];
+    topLineEl.textContent = topEntry
+      ? `Ligne la plus faite : ${topEntry[0]} (${topEntry[1]}x)`
+      : 'Ligne la plus faite : —';
   }
 
   function renderHistory() {
@@ -513,17 +697,20 @@ const firebaseConfig = {
     const userCode = localStorage.getItem('palme_dor_user');
     const history = JSON.parse(localStorage.getItem('pdo_history_' + userCode)) || [];
 
+    updateHistoryStats(history);
+
     if (history.length === 0) {
       container.innerHTML = `<p style="font-size: 12px; color: #94a3b8; text-align: center; padding: 20px;">Aucun service enregistré pour le moment.</p>`;
       return;
     }
 
     container.innerHTML = '';
-    history.forEach(item => {
+    history.forEach((item, idx) => {
       const ligneObj = LIGNES.find(l => l.id === item.ligne) || { badge: item.ligne, bg: '#64748b', text: '#ffffff' };
 
       const div = document.createElement('div');
-      div.className = 'history-item';
+      div.className = 'history-item stagger-item';
+      div.style.animationDelay = `${idx * 35}ms`;
       div.innerHTML = `
         <div style="display: flex; align-items: center; gap: 10px;">
           <span class="badge" style="background-color: ${ligneObj.bg}; color: ${ligneObj.text}; font-size: 14px; padding: 4px 10px; margin-bottom: 0;">${ligneObj.badge}</span>
@@ -545,24 +732,26 @@ const firebaseConfig = {
   // ==========================================
   window.envoyerSignalement = function(messageType) {
     if (!currentUser) return;
+    vibrateFeedback([35, 30, 35]);
     const infoService = activeService ? `(Ligne ${activeService.ligne} - ${activeService.bus})` : '';
     envoyerAlerteDiscord("⚠️ Signalement Incident", `${currentUser.name} ${infoService} :\n👉 **${messageType}**`);
-    alert(`Signalement transmis avec succès : "${messageType}"`);
+    showToast(`Signalement transmis : "${messageType}"`, "warning");
   };
 
   document.getElementById('send-custom-signal-btn')?.addEventListener('click', () => {
     const txtArea = document.getElementById('custom-signal-txt');
     const msg = txtArea?.value.trim();
     if (!msg) {
-      alert("Veuillez saisir un message personnalisé.");
+      showToast("Veuillez saisir un message personnalisé.", "warning");
       return;
     }
     if (!currentUser) return;
 
+    vibrateFeedback([35, 30, 35]);
     const infoService = activeService ? `(Ligne ${activeService.ligne} - ${activeService.bus})` : '';
     envoyerAlerteDiscord("⚠️ Signalement Personnalisé", `${currentUser.name} ${infoService} :\n💬 *${msg}*`);
     if (txtArea) txtArea.value = '';
-    alert("Alerte personnalisée transmise sur Discord !");
+    showToast("Alerte personnalisée transmise !", "success");
   });
 
   function render() {
@@ -650,7 +839,6 @@ const firebaseConfig = {
     const pccNotes = document.getElementById('pcc-notes');
     if (pccNotes) pccNotes.textContent = state.notes || 'Aucune consigne particulière.';
 
-    // Gestion de l'affichage de la notification urgente V2.2 chez le conducteur
     const driverNotifBox = document.getElementById('driver-notification-box');
     if (currentUser && currentUser.role === 'CONDUCTEUR' && driverNotifBox) {
       if (state.driverNotification && state.driverNotification.text) {
@@ -662,11 +850,20 @@ const firebaseConfig = {
       }
     }
 
+    const dynamicIsland = document.getElementById('dynamic-island');
     const activeServiceScreen = document.getElementById('active-service-screen');
-    if (activeServiceScreen) {
-      if (activeService) {
+
+    if (activeService && currentUser) {
+      if (dynamicIsland) {
+        dynamicIsland.classList.remove('hidden');
+        const islandLigne = document.getElementById('island-ligne-txt');
+        const islandBus = document.getElementById('island-bus-txt');
+        if (islandLigne) islandLigne.textContent = `Ligne ${activeService.ligne}`;
+        if (islandBus) islandBus.textContent = activeService.bus;
+      }
+
+      if (activeServiceScreen) {
         activeServiceScreen.classList.remove('hidden');
-        
         const ligneObj = LIGNES.find(l => l.id === activeService.ligne) || { badge: activeService.ligne, bg: '#22c55e', text: '#ffffff' };
         const activeBadge = document.getElementById('active-line-badge');
         if (activeBadge) {
@@ -680,10 +877,11 @@ const firebaseConfig = {
 
         const activeBusInfo = document.getElementById('active-bus-info');
         if (activeBusInfo) activeBusInfo.textContent = `${activeService.bus} • ${activeService.lieu}`;
-        runActiveServiceTimer();
-      } else {
-        activeServiceScreen.classList.add('hidden');
       }
+      runActiveServiceTimer();
+    } else {
+      if (dynamicIsland) dynamicIsland.classList.add('hidden');
+      if (activeServiceScreen) activeServiceScreen.classList.add('hidden');
     }
 
     const planningAlert = document.getElementById('regulator-planning-alert');
@@ -812,15 +1010,16 @@ const firebaseConfig = {
     }
 
     if (e.target.closest('#mark-notification-read-btn')) {
+      vibrateFeedback(25);
       db.ref('palme_dor_state/driverNotification').set(null).then(() => {
         envoyerAlerteDiscord(
           "🟢 Notification lue",
           `Le conducteur **${currentUser?.name}** (1942) a bien pris connaissance de son message.`
         );
-        alert("Notification marquée comme lue ! Le PCC a été informé.");
+        showToast("Notification marquée comme lue.", "success");
       }).catch(err => {
         console.error("Erreur :", err);
-        alert("Erreur lors de l'acquittement de la notification.");
+        showToast("Erreur lors de l'acquittement.", "error");
       });
     }
 
@@ -908,6 +1107,7 @@ const firebaseConfig = {
 
     render();
     renderChat();
+    renderHistory();
   }
 
   document.getElementById('login-btn')?.addEventListener('click', () => {
@@ -917,6 +1117,7 @@ const firebaseConfig = {
     const errorTxt = document.getElementById('error-txt');
 
     if (USERS[matricule]) {
+      vibrateFeedback(20);
       if (errorTxt) errorTxt.style.display = 'none';
       loader?.classList.remove('hidden');
       setTimeout(() => {
@@ -924,6 +1125,7 @@ const firebaseConfig = {
         loginUser(matricule);
       }, 800);
     } else if (errorTxt) {
+      vibrateFeedback([40, 40]);
       errorTxt.style.display = 'block';
     }
   });
@@ -931,6 +1133,7 @@ const firebaseConfig = {
   document.getElementById('logout-btn')?.addEventListener('click', () => {
     localStorage.removeItem('palme_dor_user');
     currentUser = null;
+    document.getElementById('dynamic-island')?.classList.add('hidden');
     document.getElementById('app-screen')?.classList.add('hidden');
     document.getElementById('main-nav-bar')?.classList.add('hidden');
     document.getElementById('login-screen')?.classList.remove('hidden');
@@ -941,6 +1144,7 @@ const firebaseConfig = {
   document.getElementById('save-btn')?.addEventListener('click', () => {
     if (!currentUser || currentUser.role !== 'REGULATEUR') return;
 
+    vibrateFeedback(30);
     if (selectLigne) state.ligneId = selectLigne.value;
     if (selectBus) state.bus = selectBus.value;
     
@@ -976,28 +1180,33 @@ const firebaseConfig = {
 
     state.serviceVersion = (state.serviceVersion || 1) + 1;
 
+    try {
+      localStorage.setItem('pdo_cached_state', JSON.stringify(state));
+    } catch (e) {}
+
     stateRef.set(state).then(() => {
       envoyerAlerteDiscord("📢 Mise à jour Réseau (PCC)", `Le régulateur a mis à jour les directives et affectations du réseau.`);
-      alert('Modifications enregistrées et transmises avec succès !');
+      showToast('Modifications enregistrées et transmises !', "success");
     }).catch(err => {
       console.error(err);
-      alert('Erreur lors de la sauvegarde.');
+      showToast('Erreur lors de la sauvegarde.', "error");
     });
   });
 
   document.getElementById('regulator-send-notif-btn')?.addEventListener('click', () => {
     if (!currentUser || currentUser.role !== 'REGULATEUR') {
-      alert("Action réservée au régulateur connecté !");
+      showToast("Action réservée au régulateur connecté !", "warning");
       return;
     }
     const notifInput = document.getElementById('regulator-notif-input');
     const notifText = notifInput ? notifInput.value.trim() : '';
 
     if (!notifText) {
-      alert("Veuillez saisir un message de notification.");
+      showToast("Veuillez saisir un message de notification.", "warning");
       return;
     }
 
+    vibrateFeedback([35, 30, 35]);
     const newNotif = {
       text: notifText,
       timestamp: Date.now()
@@ -1012,10 +1221,10 @@ const firebaseConfig = {
       );
 
       if (notifInput) notifInput.value = '';
-      alert("Notification transmise ! Romain a été notifié sur l'application et Discord.");
+      showToast("Notification transmise à Romain !", "success");
     }).catch(err => {
       console.error("Erreur Firebase :", err);
-      alert("Erreur lors de l'envoi de la notification.");
+      showToast("Erreur lors de l'envoi de la notification.", "error");
     });
   });
 
@@ -1027,17 +1236,20 @@ const firebaseConfig = {
       bus: `Véhicule ${b}`,
       lieu: 'PC Central / Régulation'
     });
-    alert('Prise de service PCC démarrée !');
   });
 
   document.getElementById('accept-req-btn')?.addEventListener('click', () => {
+    vibrateFeedback(25);
     if (state.serviceRequest) {
       db.ref('palme_dor_state/serviceRequest/status').set('accepted');
+      showToast("Demande de service acceptée.", "success");
     }
   });
   document.getElementById('refuse-req-btn')?.addEventListener('click', () => {
+    vibrateFeedback(25);
     if (state.serviceRequest) {
       db.ref('palme_dor_state/serviceRequest/status').set('refused');
+      showToast("Demande de service refusée.", "info");
     }
   });
 
@@ -1047,10 +1259,11 @@ const firebaseConfig = {
     const lieu = document.getElementById('driver-input-lieu')?.value.trim();
 
     if (!busNum || !ligne || !lieu) {
-      alert("Veuillez remplir tous les champs de la demande de service.");
+      showToast("Veuillez remplir tous les champs de la demande.", "warning");
       return;
     }
 
+    vibrateFeedback(30);
     const newServiceReq = {
       busNum: busNum,
       ligne: ligne,
@@ -1061,25 +1274,30 @@ const firebaseConfig = {
 
     db.ref('palme_dor_state/serviceRequest').set(newServiceReq).then(() => {
       envoyerAlerteDiscord("🚨 Demande de Service", `${DISCORD_IDS["1805"]} Le conducteur Romain demande un service (Ligne ${ligne}, Bus ${busNum}, Lieu: ${lieu}).`);
-      alert("Demande transmise au régulateur !");
+      showToast("Demande transmise au régulateur !", "success");
     }).catch(err => {
       console.error("Erreur Firebase :", err);
-      alert("Erreur lors de l'envoi de la demande.");
+      showToast("Erreur lors de l'envoi de la demande.", "error");
     });
   });
 
   document.getElementById('accept-planning-btn')?.addEventListener('click', () => {
+    vibrateFeedback(25);
     if (state.planningRequest) {
       db.ref('palme_dor_state/planningRequest/status').set('accepted');
+      showToast("Demande de planning acceptée.", "success");
     }
   });
   document.getElementById('refuse-planning-btn')?.addEventListener('click', () => {
+    vibrateFeedback(25);
     if (state.planningRequest) {
       db.ref('palme_dor_state/planningRequest/status').set('refused');
+      showToast("Demande de planning refusée.", "info");
     }
   });
 
   document.getElementById('planning-request-btn')?.addEventListener('click', () => {
+    vibrateFeedback(30);
     const newPlanningReq = {
       status: 'pending',
       timestamp: Date.now()
@@ -1087,14 +1305,17 @@ const firebaseConfig = {
 
     db.ref('palme_dor_state/planningRequest').set(newPlanningReq).then(() => {
       envoyerAlerteDiscord("🗓️ Demande de Planning", `${DISCORD_IDS["1805"]} Le conducteur Romain demande une modification de planning.`);
-      alert("Demande de planning transmise !");
+      showToast("Demande de planning transmise !", "success");
     }).catch(err => {
       console.error("Erreur Firebase :", err);
-      alert("Erreur lors de l'envoi du planning.");
+      showToast("Erreur lors de l'envoi du planning.", "error");
     });
   });
 
   window.addEventListener('DOMContentLoaded', () => {
+    updateOnlineStatus();
+    render();
+
     setTimeout(() => {
       const splashScreen = document.getElementById('splash-screen');
       if (splashScreen) {
