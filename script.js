@@ -24,10 +24,15 @@ async function envoyerAlerteDiscord(titre, message) {
 // ==========================================
 // OUTILS V3 : TOASTS, VIBRATIONS & HORS-LIGNE
 // ==========================================
-function vibrateFeedback(pattern = 25) {
-  if (navigator.vibrate) {
-    try { navigator.vibrate(pattern); } catch (e) {}
-  }
+function vibrateFeedback(pattern = 35) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const safePattern = Array.isArray(pattern)
+        ? pattern.map(n => Math.max(10, Number(n) || 25))
+        : Math.max(10, Number(pattern) || 35);
+      navigator.vibrate(safePattern);
+    }
+  } catch (e) {}
 }
 
 function showToast(message, type = 'info', duration = 3000) {
@@ -511,8 +516,9 @@ const firebaseConfig = {
       composer.classList.toggle('hidden', !isRegulator);
     }
 
-    const articles = Array.isArray(state.news) ? [...state.news] : [];
-    articles.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    const articles = Array.isArray(state.news)
+      ? [...state.news].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 4)
+      : [];
 
     if (articles.length === 0) {
       feed.innerHTML = `<p style="font-size: 12.5px; color: var(--text-muted); text-align: center; padding: 22px 12px;">Aucune actualité publiée pour le moment.</p>`;
@@ -604,10 +610,12 @@ const firebaseConfig = {
       timestamp: now
     };
 
-    const currentNews = Array.isArray(state.news) ? [...state.news] : [];
+    const currentNews = Array.isArray(state.news)
+      ? [...state.news].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      : [];
     currentNews.unshift(newArticle);
-    if (currentNews.length > 30) {
-      currentNews.length = 30;
+    if (currentNews.length > 4) {
+      currentNews.length = 4;
     }
     state.news = currentNews;
 
