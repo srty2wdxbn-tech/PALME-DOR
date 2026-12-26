@@ -239,7 +239,8 @@ const firebaseConfig = {
     planningRequest: null,
     driverNotification: null,
     serviceVersion: 1,
-    messages: []
+    messages: [],
+    news: []
   };
 
   const cachedStateRaw = localStorage.getItem('pdo_cached_state');
@@ -300,6 +301,9 @@ const firebaseConfig = {
     if (tabId === 'chat') {
       renderChat();
     }
+    if (tabId === 'news') {
+      renderNews();
+    }
   }
 
   window.focusActiveService = function() {
@@ -350,14 +354,27 @@ const firebaseConfig = {
       const oldRequest = state.serviceRequest;
       const oldPlanning = state.planningRequest;
       const oldNotif = state.driverNotification;
+      const oldNewsCount = (state.news || []).length;
 
-      state = data;
+      state = { ...state, ...data };
+      if (!Array.isArray(state.news)) {
+        state.news = state.news ? Object.values(state.news) : [];
+      }
+
       try {
         localStorage.setItem('pdo_cached_state', JSON.stringify(state));
       } catch (e) {}
 
       render();
       renderChat();
+      renderNews();
+
+      if (currentUser && currentUser.role === 'CONDUCTEUR' && state.news.length > oldNewsCount && oldNewsCount > 0) {
+        const latestArticle = [...state.news].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
+        if (latestArticle) {
+          showToast(`Nouvelle actu : ${latestArticle.title}`, "info", 4000);
+        }
+      }
 
       if (currentUser && currentUser.role === 'REGULATEUR') {
         if (state.serviceRequest && state.serviceRequest.status === 'pending') {
@@ -422,6 +439,7 @@ const firebaseConfig = {
   let tempDriverPhoto = '';
   let tempPdfData = '';
   let tempPdfName = '';
+  let tempNewsPhoto = '';
 
   function bindImageImport(elementId, callback) {
     const el = document.getElementById(elementId);
@@ -437,10 +455,30 @@ const firebaseConfig = {
     }
   }
 
+  function compressImageDataUrl(dataUrl, maxWidth = 900, quality = 0.78) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
   bindImageImport('input-splash-logo', val => tempSplashLogo = val);
   bindImageImport('input-bus-photo', val => tempBusPhoto = val);
   bindImageImport('input-regulator-photo', val => tempRegulatorPhoto = val);
   bindImageImport('input-driver-photo', val => tempDriverPhoto = val);
+  bindImageImport('news-photo-input', async (val) => {
+    tempNewsPhoto = await compressImageDataUrl(val, 900, 0.78);
+  });
 
   document.getElementById('input-pdf-file')?.addEventListener('change', function(e) {
     const file = e.target.files[0];
@@ -450,6 +488,148 @@ const firebaseConfig = {
       reader.onload = function(evt) { tempPdfData = evt.target.result; };
       reader.readAsDataURL(file);
     }
+  });
+
+  // ==========================================
+  // GESTION DES ACTUALITÉS (BLOG RÉSEAU)
+  // ==========================================
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderNews() {
+    const composer = document.getElementById('news-regulator-composer');
+    const feed = document.getElementById('news-feed-container');
+    if (!feed) return;
+
+    const isRegulator = currentUser && currentUser.role === 'REGULATEUR';
+    if (composer) {
+      composer.classList.toggle('hidden', !isRegulator);
+    }
+
+    const articles = Array.isArray(state.news) ? [...state.news] : [];
+    articles.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+    if (articles.length === 0) {
+      feed.innerHTML = `<p style="font-size: 12.5px; color: var(--text-muted); text-align: center; padding: 22px 12px;">Aucune actualité publiée pour le moment.</p>`;
+      return;
+    }
+
+    feed.innerHTML = '';
+    articles.forEach((article, idx) => {
+      const div = document.createElement('article');
+      div.className = 'news-article stagger-item';
+      div.style.animationDelay = `${Math.min(idx * 40, 240)}ms`;
+
+      const photoHtml = article.photo
+        ? `<img src="${article.photo}" alt="${escapeHtml(article.title)}" class="news-article-img">`
+        : '';
+
+      const deleteBtnHtml = isRegulator
+        ? `<button type="button" class="news-delete-btn" onclick="deleteNewsArticle('${article.id}')">Supprimer</button>`
+        : '';
+
+      div.innerHTML = `
+        ${photoHtml}
+        <div class="news-article-body">
+          <div class="news-meta">
+            <span class="news-date">🕒 ${escapeHtml(article.dateFormatted || '')}</span>
+            ${deleteBtnHtml}
+          </div>
+          <h4 class="news-title">${escapeHtml(article.title)}</h4>
+          <p class="news-text">${escapeHtml(article.body)}</p>
+        </div>
+      `;
+      feed.appendChild(div);
+    });
+  }
+
+  window.deleteNewsArticle = function(articleId) {
+    if (!currentUser || currentUser.role !== 'REGULATEUR') return;
+    vibrateFeedback(20);
+    const updatedNews = (state.news || []).filter(item => item.id !== articleId);
+    state.news = updatedNews;
+    try {
+      localStorage.setItem('pdo_cached_state', JSON.stringify(state));
+    } catch (e) {}
+
+    db.ref('palme_dor_state/news').set(updatedNews).then(() => {
+      renderNews();
+      showToast("Article supprimé.", "info");
+    }).catch((err) => {
+      console.error(err);
+      showToast("Erreur lors de la suppression.", "error");
+    });
+  };
+
+  document.getElementById('publish-news-btn')?.addEventListener('click', () => {
+    if (!currentUser || currentUser.role !== 'REGULATEUR') {
+      showToast("Réservé au régulateur.", "warning");
+      return;
+    }
+
+    const titleInput = document.getElementById('news-title-input');
+    const bodyInput = document.getElementById('news-body-input');
+    const photoInput = document.getElementById('news-photo-input');
+
+    const title = titleInput?.value.trim() || '';
+    const body = bodyInput?.value.trim() || '';
+
+    if (!title || !body) {
+      showToast("Ajoutez un titre et un texte pour l'article.", "warning");
+      return;
+    }
+
+    vibrateFeedback([30, 25, 30]);
+    const now = Date.now();
+    const dateFormatted = new Date(now).toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    const newArticle = {
+      id: 'news_' + now + '_' + Math.random().toString(36).slice(2, 6),
+      title,
+      body,
+      photo: tempNewsPhoto || '',
+      author: currentUser.name,
+      dateFormatted,
+      timestamp: now
+    };
+
+    const currentNews = Array.isArray(state.news) ? [...state.news] : [];
+    currentNews.unshift(newArticle);
+    if (currentNews.length > 30) {
+      currentNews.length = 30;
+    }
+    state.news = currentNews;
+
+    try {
+      localStorage.setItem('pdo_cached_state', JSON.stringify(state));
+    } catch (e) {}
+
+    db.ref('palme_dor_state/news').set(currentNews).then(() => {
+      if (titleInput) titleInput.value = '';
+      if (bodyInput) bodyInput.value = '';
+      if (photoInput) photoInput.value = '';
+      tempNewsPhoto = '';
+      renderNews();
+      showToast("Article publié dans les Actualités !", "success");
+      envoyerAlerteDiscord(
+        "📰 Nouvelle Actualité Réseau",
+        `**${title}**\n${body}${newArticle.photo ? '\n*(Photo jointe sur l\'application)*' : ''}`
+      );
+    }).catch((err) => {
+      console.error("Erreur publication actu :", err);
+      showToast("Erreur lors de la publication.", "error");
+    });
   });
 
   // ==========================================
@@ -1107,6 +1287,7 @@ const firebaseConfig = {
 
     render();
     renderChat();
+    renderNews();
     renderHistory();
   }
 
@@ -1315,6 +1496,7 @@ const firebaseConfig = {
   window.addEventListener('DOMContentLoaded', () => {
     updateOnlineStatus();
     render();
+    renderNews();
 
     setTimeout(() => {
       const splashScreen = document.getElementById('splash-screen');
